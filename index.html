@@ -162,18 +162,35 @@ const QUESTIONS = [
 const HOST_WHATSAPP = "";
 const WA_TEXT = "RSVP: Mr. Know-It-All session, Dehradun\nPotential date: 7–8 Dec 2026\nVote: Yes ✅";
 
-/* ---------- Alerts: answers go to the Diwali RSVP Google Form, which emails you on every response ---------- */
+/* ---------- Tracking: every step goes to the Diwali RSVP Google Form, one row per event ----------
+   Form columns are reused as: RSVP = event, Name = visit, Diet = step #, Alcohol = seconds in, Sweet = device, Note = detail */
 const GFORM = {
   action: "https://docs.google.com/forms/d/e/1FAIpQLSctaiZAZApESzSP3_to69kqHskxoZI3uThZvgdCReA4kMUlVA/formResponse",
-  fields: { rsvp: 152684049, name: 1797498063, note: 1779268688 },
+  fields: { event: 152684049, visit: 1797498063, step: 2084225543, secs: 1485502462, device: 384330536, detail: 1779268688 },
 };
-function recordVote(rsvp, note){
+const VISIT = 'Dehradun · visit ' + Math.random().toString(36).slice(2, 6).toUpperCase();
+const T0 = Date.now();
+const DEVICE = (navigator.userAgent.match(/iPhone|iPad|Android|Macintosh|Windows|Linux/) || ['Other'])[0];
+let stepNo = 0;
+function track(event, detail){
+  const v = { event, visit: VISIT, step: String(++stepNo), secs: Math.round((Date.now() - T0) / 1000) + 's', device: DEVICE, detail };
   const body = new URLSearchParams();
-  body.append('entry.' + GFORM.fields.rsvp, rsvp);
-  body.append('entry.' + GFORM.fields.name, 'Dehradun vote: Mr. Know-It-All');
-  body.append('entry.' + GFORM.fields.note, note);
-  return fetch(GFORM.action, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
+  for (const [k, id] of Object.entries(GFORM.fields)) body.append('entry.' + id, v[k]);
+  // sendBeacon still delivers when she closes the tab or switches apps
+  if (navigator.sendBeacon && navigator.sendBeacon(GFORM.action, body)) return;
+  fetch(GFORM.action, { method: 'POST', mode: 'no-cors', body, keepalive: true }).catch(() => {});
 }
+function recordVote(rsvp, note){ track('VOTE: ' + rsvp, note); }
+// What's on screen right now: the question or the big line on the card
+function onScreen(){ const el = document.querySelector('#card .q, #card .big'); return el ? el.textContent.trim() : ''; }
+track('Opened page', document.referrer ? 'from ' + document.referrer : 'direct link');
+// Capture phase, so the screen is read before the click changes it
+document.addEventListener('click', e => {
+  const b = e.target.closest('button, a');
+  if (b) track('Tapped "' + b.textContent.trim() + '"', 'on: ' + onScreen());
+}, true);
+document.addEventListener('visibilitychange', () =>
+  track(document.hidden ? 'Left the page / switched apps' : 'Came back', 'on: ' + onScreen()));
 
 /* ---------- Title with a rising mountain-ridge fill ---------- */
 const $ = id => document.getElementById(id);
