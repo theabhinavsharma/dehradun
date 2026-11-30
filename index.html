@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An Opportunity in Dehradun</title>
+<meta name="description" content="Exclusive. Limited seats. Check if you're eligible.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#fff4e2;
+    --gold:#f6c66b;
+    --ink:#1b1410;
+    --glass:rgba(20,14,10,.38);
+    --line:rgba(255,244,226,.28);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:#120d0a;color:var(--cream);font-family:"DM Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+
+  /* ---------- Backgrounds ---------- */
+  .scene{position:fixed;inset:0;overflow:hidden;opacity:0;transition:opacity 1.8s ease}
+  .scene.on{opacity:1}
+  .scene .blur{position:absolute;left:-60px;top:-60px;width:calc(100% + 120px);height:calc(100% + 120px);object-fit:cover;filter:blur(30px) brightness(.5)}
+  .scene .frame{position:absolute;top:0;bottom:0;left:50%;width:min(100%,66vh);transform:translateX(-50%);overflow:hidden}
+  @media (min-aspect-ratio:3/4){
+    .scene .frame{-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+  }
+  .scene .cam{position:absolute;inset:-4%;transition:transform 1.8s cubic-bezier(.6,.05,.25,1);will-change:transform}
+  .cam img{width:100%;height:100%;object-fit:cover;display:block;animation:breathe 18s ease-in-out infinite alternate}
+  #road .cam{transform-origin:66% 30%}
+  #road .cam img{object-position:60% 40%}
+  #sunset .cam{transform-origin:50% 100%}
+  #sunset .cam img{object-position:50% 60%;animation-name:rise}
+  @keyframes breathe{from{transform:scale(1) translate(0,0)}to{transform:scale(1.06) translate(-1.2%,-1%)}}
+  @keyframes rise{from{transform:scale(1.04) translateY(1.5%)}to{transform:scale(1.12) translateY(-2%)}}
+  .shade{position:fixed;inset:0;pointer-events:none;background:
+      linear-gradient(180deg,rgba(10,7,5,.55) 0%,rgba(10,7,5,.12) 38%,rgba(10,7,5,.2) 60%,rgba(10,7,5,.72) 100%)}
+
+  /* drifting mist */
+  .mist{position:fixed;inset:0;pointer-events:none;opacity:.35;transition:opacity 2s}
+  body.dusk .mist{opacity:.85}
+  .mist i{position:absolute;width:160%;height:40%;left:-30%;border-radius:50%;
+    background:radial-gradient(ellipse at center,rgba(235,225,215,.55) 0%,rgba(235,225,215,0) 65%);
+    filter:blur(18px);animation:drift linear infinite}
+  .mist i:nth-child(1){top:52%;animation-duration:38s}
+  .mist i:nth-child(2){top:66%;animation-duration:52s;animation-direction:reverse;opacity:.8}
+  .mist i:nth-child(3){top:78%;animation-duration:44s;opacity:.7}
+  @keyframes drift{0%{transform:translateX(-18%)}50%{transform:translateX(14%)}100%{transform:translateX(-18%)}}
+  canvas#fx{position:fixed;inset:0;pointer-events:none}
+
+  /* ---------- Layout ---------- */
+  main{position:relative;z-index:2;height:100%;height:100dvh;display:flex;justify-content:center;
+    padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+  .stage{width:100%;max-width:460px;display:flex;flex-direction:column;justify-content:space-between}
+  .top{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:2vh}
+  .eyebrow{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;font-size:clamp(17px,4.6vw,21px);
+    letter-spacing:.02em;color:var(--gold);text-shadow:0 1px 10px rgba(0,0,0,.5)}
+
+  /* The fancy title: outline letters you can see the photo through,
+     with the lower part filled up to a mountain ridge that rises as she progresses */
+  .title{position:relative;display:inline-block;margin-top:6px;font-family:"Abril Fatface",serif;font-weight:400;
+    font-size:var(--ts,clamp(56px,17.5vw,100px));line-height:.95;letter-spacing:.01em;text-align:center}
+  .title span{display:block;white-space:nowrap}
+  .t-outline{color:transparent;-webkit-text-stroke:1.8px var(--cream);text-shadow:0 0 22px rgba(0,0,0,.25)}
+  .t-fill{position:absolute;inset:0;color:var(--cream);pointer-events:none;
+    clip-path:var(--ridge);transition:clip-path 1.4s cubic-bezier(.6,.05,.25,1);
+    text-shadow:0 2px 18px rgba(0,0,0,.35)}
+  .sub{margin-top:10px;font-size:14px;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+
+  .card{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);
+    border:1px solid var(--line);border-radius:24px;padding:22px 20px 20px;box-shadow:0 18px 50px rgba(0,0,0,.35);
+    transition:opacity .45s ease,transform .45s ease}
+  .card.out{opacity:0;transform:translateY(14px)}
+  body.dusk .card{margin-bottom:9vh}
+  .card.shake{animation:shake .45s ease}
+  @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+  .step{font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.75}
+  .dots{display:flex;gap:6px;margin-top:8px}
+  .dots b{height:3px;flex:1;border-radius:3px;background:var(--line);transition:background .5s}
+  .dots b.done{background:var(--gold)}
+  .q{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;font-size:clamp(27px,7.4vw,34px);
+    line-height:1.12;margin:14px 0 4px}
+  .note{font-size:15px;line-height:1.5;opacity:.9;margin-top:8px}
+  .note b{color:var(--gold);font-weight:700}
+  .quip{min-height:22px;margin-top:14px;font-size:21px;font-weight:700;line-height:1.2;color:var(--gold);text-align:center;
+    text-shadow:0 2px 14px rgba(0,0,0,.45)}
+  .quip:empty{margin-top:0}
+  .quip.pop{animation:pop .4s cubic-bezier(.3,1.7,.5,1)}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .btns{display:flex;gap:12px;margin-top:16px;justify-content:center;align-items:center;position:relative}
+  .btn{font:700 17px "DM Sans",sans-serif;border:0;border-radius:999px;padding:14px 30px;cursor:pointer;
+    transition:transform .25s ease,scale .35s cubic-bezier(.3,1.6,.5,1),background .3s,opacity .3s;touch-action:manipulation}
+  .btn.yes{background:var(--cream);color:var(--ink);box-shadow:0 8px 26px rgba(246,198,107,.35)}
+  .btn.no{background:rgba(255,244,226,.12);color:var(--cream);border:1px solid var(--line)}
+  .btn.wide{width:100%;padding:16px}
+  .btns .no{order:1}
+  .btns #m{order:2}
+  .btns .yes{order:3}
+  .btns.three{gap:8px}
+  /* "He was already packing": the No button wanders around, still tappable */
+  .btn.no.wander{animation:wander 3.2s ease-in-out infinite}
+  @keyframes wander{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-34px,-16px) rotate(-6deg)}
+    45%{transform:translate(10px,14px) rotate(4deg)}70%{transform:translate(-22px,10px) rotate(-3deg)}85%{transform:translate(6px,-12px) rotate(5deg)}}
+  .btns.three .btn{padding:13px 16px;font-size:16px}
+  .btn:active{transform:scale(.96)}
+  .big{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;font-size:clamp(31px,8.8vw,42px);line-height:1.08}
+  .big b{color:var(--gold);font-weight:600}
+  .ghost{display:block;margin:14px auto 0;background:none;border:0;color:var(--cream);font:500 13px "DM Sans",sans-serif;
+    text-decoration:underline;letter-spacing:.04em;opacity:0;pointer-events:none;transition:opacity .8s;cursor:pointer}
+  .ghost.show{opacity:.45;pointer-events:auto}
+
+  .votes{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:14px 0 2px;font-family:"Abril Fatface",serif}
+  .votes .n{font-size:52px;line-height:1;color:var(--gold)}
+  .votes .of{font-size:26px;opacity:.8}
+  .foot{text-align:center;font-size:12px;opacity:.6;letter-spacing:.08em;margin-top:12px}
+
+  @media (max-height:700px){
+    .title{font-size:var(--ts-s,clamp(50px,16vw,90px))}
+    .card{padding:18px 16px 16px}
+    .q{font-size:26px;margin-top:10px}
+    .big{font-size:29px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .cam img,.mist i{animation:none}
+  }
+</style>
+</head>
+<body>
+  <div class="scene on" id="road"><img class="blur" src="road.jpg" alt=""><div class="frame"><div class="cam"><img src="road.jpg" alt=""></div></div></div>
+  <div class="scene" id="sunset"><img class="blur" src="sunset.jpg" alt=""><div class="frame"><div class="cam"><img src="sunset.jpg" alt=""></div></div></div>
+  <div class="shade"></div>
+  <div class="mist"><i></i><i></i><i></i></div>
+  <canvas id="fx"></canvas>
+
+  <main><div class="stage">
+    <header class="top">
+      <div class="eyebrow" id="eyebrow">An exclusive opportunity awaits</div>
+      <h1 class="title" id="title"></h1>
+      <div class="sub" id="sub">Eligibility check</div>
+    </header>
+    <section class="card" id="card"></section>
+  </div></main>
+
+<script>
+/* ---------- Content ---------- */
+const QUESTIONS = [
+  // No is never accepted: she gets a bolder nudge each time and stays on the question until she taps Yes
+  { q: "Do you work with cute children in Dehradun?",
+    refuse: ["NO? NO!??!?! Are you serious right now?!", "The kids are watching. 👀 Try again.", "There is only one right answer here."] },
+  { q: "Are you a little (okay, very) forgetful?",
+    refuse: ["NO?! You already forgot, didn't you?", "NO? NO!??!?! Are you serious right now?!", "Okay, now you're just forgetting the right button."] },
+  { q: "Do you have slightly unhealthy lungs?",
+    refuse: ["Don't lie. 🫁", "We said DON'T LIE.", "Your lungs are listening. Try again."] },
+  { q: "Did you recently miss a chance to wear a cute dress?",
+    refuse: ["NO? NO!??!?! Are you serious right now?!", "We both know the answer. 👀", "Just. Tap. Yes."] },
+];
+// Optional: his WhatsApp number with country code, digits only (e.g. "919876543210"). Empty = she picks the chat.
+const HOST_WHATSAPP = "";
+const WA_TEXT = "RSVP: Mr. Know-It-All session, Dehradun\nPotential date: 7–8 Dec 2026\nVote: Yes ✅";
+
+/* ---------- Alerts: answers go to the Diwali RSVP Google Form, which emails you on every response ---------- */
+const GFORM = {
+  action: "https://docs.google.com/forms/d/e/1FAIpQLSctaiZAZApESzSP3_to69kqHskxoZI3uThZvgdCReA4kMUlVA/formResponse",
+  fields: { rsvp: 152684049, name: 1797498063, note: 1779268688 },
+};
+function recordVote(rsvp, note){
+  const body = new URLSearchParams();
+  body.append('entry.' + GFORM.fields.rsvp, rsvp);
+  body.append('entry.' + GFORM.fields.name, 'Dehradun vote: Mr. Know-It-All');
+  body.append('entry.' + GFORM.fields.note, note);
+  return fetch(GFORM.action, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
+}
+
+/* ---------- Title with a rising mountain-ridge fill ---------- */
+const $ = id => document.getElementById(id);
+const titleEl = $('title');
+// Peak offsets (x%, y offset%) give the fill line a ridge shape instead of a flat cut
+const PEAKS = [[0,6],[9,-4],[18,3],[28,-9],[37,0],[47,-6],[56,4],[66,-10],[76,1],[86,-5],[94,3],[100,-2]];
+function ridge(level){ // level 0..1 = how much of the letters is filled
+  const base = 100 - level * 100;
+  const pts = PEAKS.map(([x,dy]) => `${x}% ${Math.max(-12, Math.min(112, base + dy * (level>0&&level<1?1:0)))}%`);
+  return `polygon(${pts.join(',')},100% 100%,0% 100%)`;
+}
+function setTitle(lines, level, size){
+  const html = lines.map(l => `<span>${l}</span>`).join('');
+  titleEl.innerHTML = `<div class="t-outline">${html}</div><div class="t-fill" aria-hidden="true">${html}</div>`;
+  titleEl.style.setProperty('--ts', size || '');
+  titleEl.style.setProperty('--ts-s', size ? `calc(${size} * .82)` : '');
+  const fill = titleEl.querySelector('.t-fill');
+  fill.style.setProperty('--ridge', ridge(Math.max(0, level - .12)));
+  requestAnimationFrame(() => requestAnimationFrame(() => fill.style.setProperty('--ridge', ridge(level))));
+}
+function setFill(level){
+  const fill = titleEl.querySelector('.t-fill');
+  if (fill) fill.style.setProperty('--ridge', ridge(level));
+}
+
+/* ---------- Camera: travel up the road as she answers ---------- */
+const roadCam = document.querySelector('#road .cam');
+const sunCam = document.querySelector('#sunset .cam');
+function roadZoom(i){ roadCam.style.transform = `scale(${1 + i * 0.11}) translateY(${i * 1.2}%)`; }
+
+/* ---------- Card rendering ---------- */
+const card = $('card');
+function swapCard(html, after){
+  card.classList.add('out');
+  setTimeout(() => { card.innerHTML = html; card.classList.remove('out'); after && after(); }, 420);
+}
+
+let qi = 0;
+function showQuestion(){
+  const item = QUESTIONS[qi];
+  const dots = QUESTIONS.map((_, i) => `<b class="${i < qi ? 'done' : ''}"></b>`).join('');
+  swapCard(`
+    <div class="step">Question ${qi + 1} of ${QUESTIONS.length}</div>
+    <div class="dots">${dots}</div>
+    <p class="q">${item.q}</p>
+    <div class="btns"><button class="btn yes" id="y">Yes</button><button class="btn no" id="n">No</button></div>
+    <div class="quip" id="quip"></div>`, () => {
+      $('y').onclick = e => answer(false, e);
+      $('n').onclick = e => answer(true, e);
+    });
+}
+let refusals = 0;
+function answer(saidNo, e){
+  if (saidNo){
+    const lines = QUESTIONS[qi].refuse, quip = $('quip');
+    quip.textContent = lines[Math.min(refusals++, lines.length - 1)];
+    quip.classList.remove('pop'); card.classList.remove('shake'); void card.offsetWidth;
+    quip.classList.add('pop'); card.classList.add('shake');
+    return;
+  }
+  refusals = 0;
+  $('y').disabled = $('n').disabled = true;
+  burst(...tapPoint(e), 16, ['#f6c66b','#fff4e2']);
+  qi++;
+  roadZoom(qi);
+  setFill(.48 + qi * .09);
+  setTimeout(() => qi < QUESTIONS.length ? showQuestion() : showEligible(), 600);
+}
+
+function showEligible(){
+  setTitle(['Eligible!'], .8);
+  $('eyebrow').textContent = 'Congratulations';
+  $('sub').textContent = 'You qualify. All 4 criteria met.';
+  swapCard(`
+    <p class="q" style="margin-top:0">You're exactly who this opportunity was made for.</p>
+    <p class="note">Seats available: <b>1</b>. Applicants who qualify: <b>1</b>.</p>
+    <div class="btns"><button class="btn yes wide" id="go">Take me to the opportunity →</button></div>`, () => {
+      $('go').onclick = e => { burst(...tapPoint(e), 16, ['#f6c66b','#fff4e2']); goReveal(); };
+    });
+  for (let i = 0; i < 3; i++) setTimeout(() => firework(), i * 380);
+}
+
+/* ---------- The vote ---------- */
+// Each No asks again; on the last ask the No button is gone and only a faint "still no" link appears
+const SURE = [
+  { ask: "Are you sure it's a no?", note: "Think of the mountains.", fill: .36 },
+  { ask: "Are you really sure?", note: "He was already packing. 🥲", fill: .24, wander: true },
+  { ask: "Are you really, really sure?", note: "Even the No button gave up.", fill: .14, hideNo: true },
+];
+let noCount = 0;
+
+function goReveal(){
+  document.body.classList.add('dusk');
+  $('road').classList.remove('on');
+  $('sunset').classList.add('on');
+  sunCam.style.transform = 'scale(1.22)';
+  mode = 'dusk';
+  setTitle(['Your vote', 'decides'], .5, 'clamp(52px,16vw,96px)');
+  $('eyebrow').textContent = 'Breaking news from the hills';
+  $('sub').textContent = 'Votes needed: 1';
+  swapCard(`
+    <p class="big">Description of opportunity</p>
+    <p class="note">A know-it-all is visiting Chandigarh, which seems to be just a 3-hour bus ride from Dehradun. They could visit Dehradun and bring 21 amazing facts with them. Your vote decides whether they make it there or not.</p>
+    <div class="btns three"><button class="btn yes" id="y">Vote Yes</button><button class="btn no" id="m">Maybe</button><button class="btn no" id="n">Vote No</button></div>`, () => {
+      $('y').onclick = voteYes;
+      $('m').onclick = voteMaybe;
+      $('n').onclick = voteNo;
+    });
+}
+
+// Maybe isn't an answer: a fun fact, then only HELL YEAH! or NO
+let saidMaybe = false;
+function voteMaybe(){
+  saidMaybe = true;
+  swapCard(`
+    <div class="step">Fun fact</div>
+    <p class="note" style="font-size:16px;margin-top:10px"><b>Derek Sivers</b>, entrepreneur and author, wrote an essay called
+      <a href="https://sive.rs/n" target="_blank" rel="noopener" style="color:var(--gold)"><i>Hell Yeah or No</i></a>.
+      His rule: drop the lukewarm "maybe". If your answer isn't <b>"Hell yeah!"</b>, it's automatically a <b>"No"</b>.</p>
+    <p class="big" style="text-align:center;margin-top:14px">So… which one is it?</p>
+    <div class="btns"><button class="btn yes" id="y">HELL YEAH!</button><button class="btn no" id="n">NO</button></div>`, () => {
+      $('y').onclick = voteYes;
+      $('n').onclick = voteNo;
+    });
+}
+
+function voteNo(){
+  if (noCount >= SURE.length) return letHimKnow();
+  const s = SURE[noCount++];
+  setFill(s.fill);
+  card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  swapCard(`
+    <p class="big">${s.ask}</p>
+    <p class="note">${s.note}</p>
+    <div class="btns"><button class="btn yes" id="y">Okay, vote Yes</button>${s.hideNo ? '' : `<button class="btn no${s.wander ? ' wander' : ''}" id="n">Still No</button>`}</div>
+    ${s.hideNo ? '<button class="ghost" id="n">still no…</button>' : ''}`, () => {
+      $('y').onclick = voteYes;
+      $('n').onclick = voteNo;
+      if (s.hideNo) setTimeout(() => $('n') && $('n').classList.add('show'), 2600);
+    });
+}
+
+function letHimKnow(){
+  recordVote('No', 'Said No through every "are you sure?"');
+  setTitle(['Okay'], .08);
+  $('eyebrow').textContent = 'Vote recorded';
+  $('sub').textContent = 'Result: No (for now)';
+  mode = 'gloom';
+  swapCard(`
+    <p class="big">Okay. We'll let him know.</p>
+    <p class="note">He'll be fine. Probably. 🥲</p>
+    <button class="ghost show" id="y">wait, I changed my mind</button>`, () => { $('y').onclick = voteYes; });
+}
+
+let voted = false;
+function voteYes(e){
+  if (!voted){
+    voted = true;
+    const nos = noCount ? ` after ${noCount} No${noCount > 1 ? 's' : ''}` : '';
+    recordVote('Yes', saidMaybe ? `Said Maybe, then HELL YEAH${nos}` : (nos ? `Said Yes${nos}` : 'Said Yes straight away'));
+  }
+  burst(...tapPoint(e), 26, ['#f6c66b','#fff4e2','#ffb3c6']);
+  setTitle(['Mr. Know-', 'It-All'], 1, 'clamp(48px,15vw,92px)');
+  $('eyebrow').textContent = 'Motion passed unanimously';
+  $('sub').textContent = 'Coming soon to Dehradun';
+  sunCam.style.transform = 'scale(1.32)';
+  swapCard(`
+    <div class="votes"><span class="n" id="vn">0</span><span class="of">/ 1 votes</span></div>
+    <p class="big" style="text-align:center">It's happening.</p>
+    <p class="note" style="text-align:center"><b>Mr. Know-It-All</b> is coming to Dehradun for a session with you.<br>Dress code: <b>the cute dress</b>.</p>
+    <p class="note" style="text-align:center;margin-top:6px">Potential event date: <b>7–8 Dec 2026</b><br><span style="opacity:.75;font-size:13.5px">(only if it's not a hassle)</span></p>
+    <div class="btns"><a class="btn yes wide" id="wa" style="text-align:center;text-decoration:none" target="_blank" rel="noopener">Share RSVP so he's aware</a></div>
+    <div class="foot">Dehradun · population +1 (soon)</div>`, () => {
+      $('wa').href = 'https://wa.me/' + HOST_WHATSAPP + '?text=' + encodeURIComponent(WA_TEXT);
+      setTimeout(() => { $('vn').textContent = '1'; }, 500);
+    });
+  mode = 'party';
+  for (let i = 0; i < 7; i++) setTimeout(() => firework(), 250 + i * 420);
+}
+
+/* ---------- Particles: dust motes on the road, fireflies at dusk, petals at the end ---------- */
+const cv = $('fx'), cx = cv.getContext('2d');
+let W, H, DPR, mode = 'day';
+function size(){ DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(DPR,0,0,DPR,0,0); }
+size(); addEventListener('resize', size);
+
+const motes = Array.from({length: 46}, () => newMote());
+function newMote(){ return { x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: .6 + Math.random() * 1.8,
+  vx: -.15 + Math.random() * .3, vy: -.08 - Math.random() * .25, p: Math.random() * 6.28 }; }
+const sparks = [], petals = [];
+
+function burst(x, y, n, colors){
+  for (let i = 0; i < n; i++){ const a = Math.random() * 6.28, s = 1 + Math.random() * 3.2;
+    sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: colors[i % colors.length], g: .04 }); }
+}
+// Where she tapped (falls back to the button's centre for keyboard presses)
+function tapPoint(e){
+  if (e && e.clientX) return [e.clientX, e.clientY];
+  const r = e && e.currentTarget ? e.currentTarget.getBoundingClientRect() : { left: W / 2, top: H * .6, width: 0, height: 0 };
+  return [r.left + r.width / 2, r.top + r.height / 2];
+}
+function firework(){
+  const x = W * (.15 + Math.random() * .7), y = H * (.12 + Math.random() * .3);
+  const pal = [['#f6c66b','#fff4e2'],['#ff9e7a','#ffd3b8'],['#e8b4ff','#fff4e2'],['#9fe0ff','#fff4e2']][Math.floor(Math.random() * 4)];
+  for (let i = 0; i < 70; i++){ const a = (i / 70) * 6.28, s = 2 + Math.random() * 2.6;
+    sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: pal[i % 2], g: .035 }); }
+}
+
+function tick(t){
+  cx.clearRect(0, 0, W, H);
+  // ambient
+  for (const m of motes){
+    m.p += .02; m.x += m.vx + Math.sin(m.p) * .15; m.y += m.vy;
+    if (m.y < -10 || m.x < -10 || m.x > W + 10){ Object.assign(m, newMote(), { y: H + 5 }); }
+    let a, col;
+    if (mode === 'day'){ a = .35 + Math.sin(m.p) * .15; col = '255,236,200'; }
+    else { a = Math.max(0, Math.sin(m.p * 1.3)) * .9; col = '255,214,120';
+      if (m.y < H * .45) a *= .25;
+      if (mode === 'gloom') a *= .3; }
+    cx.beginPath(); cx.fillStyle = `rgba(${col},${a})`;
+    cx.shadowBlur = mode === 'day' ? 0 : 10; cx.shadowColor = 'rgba(255,200,100,.9)';
+    cx.arc(m.x, m.y, m.r, 0, 6.28); cx.fill();
+  }
+  cx.shadowBlur = 0;
+  // petals during the finale
+  if (mode === 'party' && petals.length < 80 && Math.random() < .5)
+    petals.push({ x: Math.random() * W, y: -12, vy: .8 + Math.random() * 1.4, vx: -.4 + Math.random() * .8,
+      r: 4 + Math.random() * 5, rot: Math.random() * 6.28, vr: -.05 + Math.random() * .1,
+      c: ['#ffb3c6','#ffd6a5','#f6c66b','#ffc8dd','#ff8fab'][Math.floor(Math.random() * 5)] });
+  for (let i = petals.length - 1; i >= 0; i--){ const p = petals[i];
+    p.y += p.vy; p.x += p.vx + Math.sin(p.y / 30) * .6; p.rot += p.vr;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillStyle = p.c; cx.globalAlpha = .9;
+    cx.beginPath(); cx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 6.28); cx.fill(); cx.restore();
+    if (p.y > H + 20) petals.splice(i, 1); }
+  // sparks
+  for (let i = sparks.length - 1; i >= 0; i--){ const s = sparks[i];
+    s.x += s.vx; s.y += s.vy; s.vy += s.g; s.vx *= .985; s.life -= .014;
+    if (s.life <= 0){ sparks.splice(i, 1); continue; }
+    cx.globalAlpha = s.life; cx.fillStyle = s.c; cx.beginPath(); cx.arc(s.x, s.y, 1.8, 0, 6.28); cx.fill(); }
+  cx.globalAlpha = 1;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ---------- Start ---------- */
+setTitle(['Dehradun'], .48);
+roadZoom(0);
+showQuestion();
+</script>
+</body>
+</html>
