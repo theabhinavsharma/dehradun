@@ -170,7 +170,8 @@ const GFORM = {
 };
 const VISIT = 'Dehradun · visit ' + Math.random().toString(36).slice(2, 6).toUpperCase();
 const T0 = Date.now();
-const DEVICE = (navigator.userAgent.match(/iPhone|iPad|Android|Macintosh|Windows|Linux/) || ['Other'])[0];
+// Android phones also say "Linux" in their user agent, so check the specific names first
+const DEVICE = ['iPhone', 'iPad', 'Android', 'Macintosh', 'Windows', 'Linux'].find(d => navigator.userAgent.includes(d)) || 'Other';
 let stepNo = 0;
 function track(event, detail){
   const v = { event, visit: VISIT, step: String(++stepNo), secs: Math.round((Date.now() - T0) / 1000) + 's', device: DEVICE, detail };
