@@ -162,36 +162,44 @@ const QUESTIONS = [
 const HOST_WHATSAPP = "919131125187";
 const WA_TEXT = "RSVP: Mr. Know-It-All session, Dehradun\nPotential date: 7–8 Dec 2026\nVote: Yes ✅";
 
-/* ---------- Tracking: every step goes to the Diwali RSVP Google Form, one row per event ----------
-   Form columns are reused as: RSVP = event, Name = visit, Diet = step #, Alcohol = seconds in, Sweet = device, Note = detail */
+/* ---------- Tracking: one row per person in the Diwali RSVP Google Form, with their whole path ----------
+   A row is sent when she votes, or when she leaves without voting. Visits with no taps (link-preview bots) send nothing.
+   Form columns are reused as: RSVP = result, Name = visit, Diet = taps, Alcohol = time on page, Sweet = device, Note = path */
 const GFORM = {
   action: "https://docs.google.com/forms/d/e/1FAIpQLSctaiZAZApESzSP3_to69kqHskxoZI3uThZvgdCReA4kMUlVA/formResponse",
-  fields: { event: 152684049, visit: 1797498063, step: 2084225543, secs: 1485502462, device: 384330536, detail: 1779268688 },
+  fields: { result: 152684049, visit: 1797498063, taps: 2084225543, secs: 1485502462, device: 384330536, path: 1779268688 },
 };
 const VISIT = 'Dehradun · visit ' + Math.random().toString(36).slice(2, 6).toUpperCase();
 const T0 = Date.now();
 // Android phones also say "Linux" in their user agent, so check the specific names first
 const DEVICE = ['iPhone', 'iPad', 'Android', 'Macintosh', 'Windows', 'Linux'].find(d => navigator.userAgent.includes(d)) || 'Other';
-let stepNo = 0;
-function track(event, detail){
-  const v = { event, visit: VISIT, step: String(++stepNo), secs: Math.round((Date.now() - T0) / 1000) + 's', device: DEVICE, detail };
+const FROM = /instagram/i.test(document.referrer) ? 'Instagram' : document.referrer ? new URL(document.referrer).hostname : 'direct link';
+const journey = [];
+let vote = '', sentAt = -1;
+function sendSummary(){
+  if (!journey.length || journey.length === sentAt) return;
+  sentAt = journey.length;
+  const v = { result: vote ? 'VOTE: ' + vote : 'Left without voting', visit: VISIT, taps: String(journey.length),
+    secs: Math.round((Date.now() - T0) / 1000) + 's', device: DEVICE + ' · from ' + FROM, path: journey.join('  →  ') };
   const body = new URLSearchParams();
   for (const [k, id] of Object.entries(GFORM.fields)) body.append('entry.' + id, v[k]);
   // sendBeacon still delivers when she closes the tab or switches apps
   if (navigator.sendBeacon && navigator.sendBeacon(GFORM.action, body)) return;
   fetch(GFORM.action, { method: 'POST', mode: 'no-cors', body, keepalive: true }).catch(() => {});
 }
-function recordVote(rsvp, note){ track('VOTE: ' + rsvp, note); }
-// What's on screen right now: the question or the big line on the card
-function onScreen(){ const el = document.querySelector('#card .q, #card .big'); return el ? el.textContent.trim() : ''; }
-track('Opened page', document.referrer ? 'from ' + document.referrer : 'direct link');
+function recordVote(rsvp){ vote = rsvp; journey.push('VOTED ' + rsvp.toUpperCase()); if (rsvp === 'Yes') sendSummary(); }
+// Short name for what's on screen: Q1–Q4, or the first words of the card's big line
+function onScreen(){
+  const q = document.querySelector('#card .q, #card .big'); if (!q) return '';
+  const i = QUESTIONS.findIndex(x => x.q === q.textContent.trim());
+  return i >= 0 ? 'Q' + (i + 1) : q.textContent.trim().split(' ').slice(0, 4).join(' ');
+}
 // Capture phase, so the screen is read before the click changes it
 document.addEventListener('click', e => {
   const b = e.target.closest('button, a');
-  if (b) track('Tapped "' + b.textContent.trim() + '"', 'on: ' + onScreen());
+  if (b) journey.push(onScreen() + ': ' + b.textContent.replace('→', '').trim());
 }, true);
-document.addEventListener('visibilitychange', () =>
-  track(document.hidden ? 'Left the page / switched apps' : 'Came back', 'on: ' + onScreen()));
+document.addEventListener('visibilitychange', () => { if (document.hidden) sendSummary(); });
 
 /* ---------- Title with a rising mountain-ridge fill ---------- */
 const $ = id => document.getElementById(id);
